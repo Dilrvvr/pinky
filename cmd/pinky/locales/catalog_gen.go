@@ -10261,6 +10261,34 @@ func (msgs Messages) ConnectCopyOther() string {
 	return Catalog.Format(msgs.locale, "connectCopyOther", nil)
 }
 
+// ConnectDoneByHand says "{agent} isn't set to open Pinky's extension file on this computer, as happens with its Microsoft Store version. Drag …"
+// in the language the app shows.
+//
+// Under Claude Desktop in Settings › Agents, and on the sidebar's card,
+// on Windows only: Connect found that Windows doesn't open Pinky's
+// extension (.mcpb) with Claude Desktop, as with Claude Desktop from the
+// Microsoft Store, which doesn't register such files. So Pinky showed the
+// file in File Explorer instead of opening it, for the person to drag into
+// Claude Desktop. file is the file's name, Pinky.mcpb. Keep Settings ›
+// Extensions as Claude Desktop names it.
+func ConnectDoneByHand(agent string, file string) string {
+	return In(i18n.Locale()).ConnectDoneByHand(agent, file)
+}
+
+// ConnectDoneByHand says "{agent} isn't set to open Pinky's extension file on this computer, as happens with its Microsoft Store version. Drag …"
+// in the language of msgs.
+//
+// Under Claude Desktop in Settings › Agents, and on the sidebar's card,
+// on Windows only: Connect found that Windows doesn't open Pinky's
+// extension (.mcpb) with Claude Desktop, as with Claude Desktop from the
+// Microsoft Store, which doesn't register such files. So Pinky showed the
+// file in File Explorer instead of opening it, for the person to drag into
+// Claude Desktop. file is the file's name, Pinky.mcpb. Keep Settings ›
+// Extensions as Claude Desktop names it.
+func (msgs Messages) ConnectDoneByHand(agent string, file string) string {
+	return Catalog.Format(msgs.locale, "connectDoneByHand", map[string]any{"agent": agent, "file": file})
+}
+
 // ConnectDoneNow says "Connected. Ask {agent} to do something on your phone."
 // in the language the app shows.
 //
@@ -10663,6 +10691,24 @@ func (msgs Messages) ConnectRemovedRestart(agent string) string {
 	return Catalog.Format(msgs.locale, "connectRemovedRestart", map[string]any{"agent": agent})
 }
 
+// ConnectShowBundle says "Show {file}"
+// in the language the app shows.
+//
+// The link after connectDoneByHand, under Claude Desktop in Settings ›
+// Agents and on the sidebar's card (Windows only), which shows Pinky's
+// extension file in File Explorer again. file is its name, Pinky.mcpb.
+func ConnectShowBundle(file string) string { return In(i18n.Locale()).ConnectShowBundle(file) }
+
+// ConnectShowBundle says "Show {file}"
+// in the language of msgs.
+//
+// The link after connectDoneByHand, under Claude Desktop in Settings ›
+// Agents and on the sidebar's card (Windows only), which shows Pinky's
+// extension file in File Explorer again. file is its name, Pinky.mcpb.
+func (msgs Messages) ConnectShowBundle(file string) string {
+	return Catalog.Format(msgs.locale, "connectShowBundle", map[string]any{"file": file})
+}
+
 // ConnectShowCopy says "Show"
 // in the language the app shows.
 //
@@ -10839,6 +10885,24 @@ func ConnectTitle() string { return In(i18n.Locale()).ConnectTitle() }
 // then.
 func (msgs Messages) ConnectTitle() string {
 	return Catalog.Format(msgs.locale, "connectTitle", nil)
+}
+
+// ConnectToastByHand says "Showed Pinky's extension in File Explorer: drag it into {agent}"
+// in the language the app shows.
+//
+// A toast on Windows once Connect showed Pinky's extension (.mcpb) in File
+// Explorer instead of opening it in Claude Desktop, which isn't set to open
+// such files (connectDoneByHand).
+func ConnectToastByHand(agent string) string { return In(i18n.Locale()).ConnectToastByHand(agent) }
+
+// ConnectToastByHand says "Showed Pinky's extension in File Explorer: drag it into {agent}"
+// in the language of msgs.
+//
+// A toast on Windows once Connect showed Pinky's extension (.mcpb) in File
+// Explorer instead of opening it in Claude Desktop, which isn't set to open
+// such files (connectDoneByHand).
+func (msgs Messages) ConnectToastByHand(agent string) string {
+	return Catalog.Format(msgs.locale, "connectToastByHand", map[string]any{"agent": agent})
 }
 
 // ConnectToastConnected says "Connected {agent}"
@@ -16826,8 +16890,9 @@ func (msgs Messages) GwStepUnlocked() string {
 //
 // A step: Pinky unlocked the locked phone with its saved PIN for an agent's
 // step, as unlock without asking (unlockWindowTitle) allows until time,
-// such as 18:30. Shown only in other languages; in English the gateway's
-// own words show.
+// such as 18:30, or 2026-11-30 09:30 when it ends on a later day than the
+// step. Shown only in other languages; in English the gateway's own words
+// show.
 func GwStepUnlockedWindow(time_ string) string { return In(i18n.Locale()).GwStepUnlockedWindow(time_) }
 
 // GwStepUnlockedWindow says "Unlocked without asking (until {time})"
@@ -16835,8 +16900,9 @@ func GwStepUnlockedWindow(time_ string) string { return In(i18n.Locale()).GwStep
 //
 // A step: Pinky unlocked the locked phone with its saved PIN for an agent's
 // step, as unlock without asking (unlockWindowTitle) allows until time,
-// such as 18:30. Shown only in other languages; in English the gateway's
-// own words show.
+// such as 18:30, or 2026-11-30 09:30 when it ends on a later day than the
+// step. Shown only in other languages; in English the gateway's own words
+// show.
 func (msgs Messages) GwStepUnlockedWindow(time_ string) string {
 	return Catalog.Format(msgs.locale, "gwStepUnlockedWindow", map[string]any{"time": time_})
 }
@@ -31903,14 +31969,14 @@ func (msgs Messages) UnlockWindowConfirming() string {
 	return Catalog.Format(msgs.locale, "unlockWindowConfirming", nil)
 }
 
-// UnlockWindowDesc says "Confirm once, and Pinky unlocks the phone for agents' tasks for up to 8 hours. Agents never see the PIN."
+// UnlockWindowDesc says "Confirm once, and Pinky unlocks the phone for agents' tasks for up to 24 hours. Agents never see the PIN."
 // in the language the app shows.
 //
 // Under the switch Unlock without asking (unlockWindowTitle), in Settings
 // › Phones and in the ⋯ menu under a phone's mirror, while it is off.
 func UnlockWindowDesc() string { return In(i18n.Locale()).UnlockWindowDesc() }
 
-// UnlockWindowDesc says "Confirm once, and Pinky unlocks the phone for agents' tasks for up to 8 hours. Agents never see the PIN."
+// UnlockWindowDesc says "Confirm once, and Pinky unlocks the phone for agents' tasks for up to 24 hours. Agents never see the PIN."
 // in the language of msgs.
 //
 // Under the switch Unlock without asking (unlockWindowTitle), in Settings
@@ -32008,15 +32074,15 @@ func (msgs Messages) UnlockWindowFailed(name string, detail string) string {
 // UnlockWindowFor says "{count, plural, one {# hour} other {# hours}}"
 // in the language the app shows.
 //
-// A button that turns unlock without asking on for this many hours, 1, 4 or
-// 8, once the person confirms.
+// A button that turns unlock without asking on for this many hours, 1, 4,
+// 8, 12 or 24, once the person confirms.
 func UnlockWindowFor(count int) string { return In(i18n.Locale()).UnlockWindowFor(count) }
 
 // UnlockWindowFor says "{count, plural, one {# hour} other {# hours}}"
 // in the language of msgs.
 //
-// A button that turns unlock without asking on for this many hours, 1, 4 or
-// 8, once the person confirms.
+// A button that turns unlock without asking on for this many hours, 1, 4,
+// 8, 12 or 24, once the person confirms.
 func (msgs Messages) UnlockWindowFor(count int) string {
 	return Catalog.Format(msgs.locale, "unlockWindowFor", map[string]any{"count": count})
 }
@@ -32129,7 +32195,8 @@ func (msgs Messages) UnlockWindowOff() string {
 // in the language the app shows.
 //
 // A notice once unlock without asking is on for a phone. time is when it
-// ends, as the computer's clock shows it; name is the phone's name.
+// ends, as the computer's clock shows it, such as 18:30 or
+// unlockWindowTomorrow; name is the phone's name.
 func UnlockWindowOnToast(time_ string, name string) string {
 	return In(i18n.Locale()).UnlockWindowOnToast(time_, name)
 }
@@ -32138,7 +32205,8 @@ func UnlockWindowOnToast(time_ string, name string) string {
 // in the language of msgs.
 //
 // A notice once unlock without asking is on for a phone. time is when it
-// ends, as the computer's clock shows it; name is the phone's name.
+// ends, as the computer's clock shows it, such as 18:30 or
+// unlockWindowTomorrow; name is the phone's name.
 func (msgs Messages) UnlockWindowOnToast(time_ string, name string) string {
 	return Catalog.Format(msgs.locale, "unlockWindowOnToast", map[string]any{"time": time_, "name": name})
 }
@@ -32148,8 +32216,8 @@ func (msgs Messages) UnlockWindowOnToast(time_ string, name string) string {
 //
 // A switch per phone, in Settings › Phones and in the ⋯ menu under its
 // mirror: once the person confirms with Touch ID, Windows Hello or the
-// keyring's password, Pinky enters the phone's saved PIN for 1, 4 or 8
-// hours whenever an agent's step finds the phone locked, without asking
+// keyring's password, Pinky enters the phone's saved PIN for 1, 4, 8, 12 or
+// 24 hours whenever an agent's step finds the phone locked, without asking
 // each time.
 func UnlockWindowTitle() string { return In(i18n.Locale()).UnlockWindowTitle() }
 
@@ -32158,19 +32226,37 @@ func UnlockWindowTitle() string { return In(i18n.Locale()).UnlockWindowTitle() }
 //
 // A switch per phone, in Settings › Phones and in the ⋯ menu under its
 // mirror: once the person confirms with Touch ID, Windows Hello or the
-// keyring's password, Pinky enters the phone's saved PIN for 1, 4 or 8
-// hours whenever an agent's step finds the phone locked, without asking
+// keyring's password, Pinky enters the phone's saved PIN for 1, 4, 8, 12 or
+// 24 hours whenever an agent's step finds the phone locked, without asking
 // each time.
 func (msgs Messages) UnlockWindowTitle() string {
 	return Catalog.Format(msgs.locale, "unlockWindowTitle", nil)
+}
+
+// UnlockWindowTomorrow says "{time} tomorrow"
+// in the language the app shows.
+//
+// When unlock without asking (unlockWindowTitle) ends, when that is
+// tomorrow, put in for time in unlockWindowUntil and unlockWindowOnToast:
+// Until 09:30 tomorrow. time is the time of day on the computer's clock.
+func UnlockWindowTomorrow(time_ string) string { return In(i18n.Locale()).UnlockWindowTomorrow(time_) }
+
+// UnlockWindowTomorrow says "{time} tomorrow"
+// in the language of msgs.
+//
+// When unlock without asking (unlockWindowTitle) ends, when that is
+// tomorrow, put in for time in unlockWindowUntil and unlockWindowOnToast:
+// Until 09:30 tomorrow. time is the time of day on the computer's clock.
+func (msgs Messages) UnlockWindowTomorrow(time_ string) string {
+	return Catalog.Format(msgs.locale, "unlockWindowTomorrow", map[string]any{"time": time_})
 }
 
 // UnlockWindowUntil says "Until {time} · {left} left"
 // in the language the app shows.
 //
 // Under the switch Unlock without asking (unlockWindowTitle) while it is
-// on. time is when it ends, such as 18:30; left is how long that is from
-// now, such as unlockWindowHours.
+// on. time is when it ends, such as 18:30 or unlockWindowTomorrow; left is
+// how long that is from now, such as unlockWindowHours.
 func UnlockWindowUntil(time_ string, left string) string {
 	return In(i18n.Locale()).UnlockWindowUntil(time_, left)
 }
@@ -32179,8 +32265,8 @@ func UnlockWindowUntil(time_ string, left string) string {
 // in the language of msgs.
 //
 // Under the switch Unlock without asking (unlockWindowTitle) while it is
-// on. time is when it ends, such as 18:30; left is how long that is from
-// now, such as unlockWindowHours.
+// on. time is when it ends, such as 18:30 or unlockWindowTomorrow; left is
+// how long that is from now, such as unlockWindowHours.
 func (msgs Messages) UnlockWindowUntil(time_ string, left string) string {
 	return Catalog.Format(msgs.locale, "unlockWindowUntil", map[string]any{"time": time_, "left": left})
 }

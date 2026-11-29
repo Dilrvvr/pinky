@@ -2,6 +2,21 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1129.3 (2026-11-29)
+
+- Unlock without asking can now last 12 or 24 hours, besides 1, 4 and 8, and when it ends the next day it says so: "Until 09:30 tomorrow". Thanks @Sunday2014 for the idea.
+
+## 2026.1129.2 (2026-11-29)
+
+- On Windows, when Claude Desktop isn't set to open Pinky's extension file, as with its Microsoft Store version, Connect now shows Pinky.mcpb in File Explorer and says to drag it into Claude Desktop's Settings › Extensions, instead of saying the extension opened in Claude Desktop. Thanks @jinxinkai for reporting it.
+
+## 2026.1129.1 (2026-11-29)
+
+- Ask Pinky, and Pinky on Android and iPhone, now read the notes learned in an app when a task first opens that app, instead of at the start of every task. Tasks that never open the app leave those notes out, and a task has room for more of your notes. Thanks @2907727365 for the question.
+- When you continue a task that stopped or failed while waiting for the model, Pinky no longer sends the model an app's guide a second time.
+- When an agent reads a phone's network traffic, a body Pinky can't decompress (br or zstd) now shows as one line with its size, encoding and type, instead of compressed bytes that read as noise. Thanks @pseudoyu.
+- Bodies compressed with deflate now show when an agent reads a phone's network traffic. Before, they often came back empty, with no word why. A gzip or deflate body that doesn't decompress now shows its size and encoding instead of nothing.
+
 ## 2026.1128.4 (2026-11-28)
 
 - With Update automatically on, Pinky no longer restarts for an update while a phone has Unlock without asking on, which ended it before the time you picked. It updates once the time is up or you click End. Thanks @Sunday2014 for reporting it.
