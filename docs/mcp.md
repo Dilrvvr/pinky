@@ -148,7 +148,7 @@ note: "<the person's note>"
 | `blocked_by_policy` | A rule denied the action; `rule` names it (`credentials` for password and code fields, `Read-only`, `Finance apps`, …) |
 | `approval_denied` | The person said no, or nobody answered in time; `note` may say why |
 | `approval_pending` | The call blocked for 45 s; repeat it with `approval_id` |
-| `stale` | The screen changed while the approval waited, or another app came to the front by itself since the agent's last result (see [phone_observe](#phone_observe)), so nothing was done |
+| `stale` | The screen changed while the approval waited, another app came to the front by itself since the agent's last result (see [phone_observe](#phone_observe)), or the background display closed by itself and took its apps with it (the next call opens another, or uses the phone's own screen once one has closed before in the task), so nothing was done |
 | `user_took_over` | The person took over; returned at once with the current screen. Later calls return `paused` until they hand back |
 | `paused` | The person is in control. Wait with `phone_handoff` |
 | `stopped` | The person pressed Stop; the lease is gone, and this session may not use that phone again |
@@ -449,7 +449,7 @@ The result lists the folder, then one line per file: `path · size · modified �
 - `push` asks the person first (rule `Files`), like an Ask action: up to 45 s, then `approval_pending`. "Allow for this task" covers later pushes in the task. Read-only mode refuses it (`blocked_by_policy`, rule `Read-only`), and read-only and watch-only agents get `scope_denied`: they may only list and pull.
 - Paths that leave the folder (`..`, absolute paths) are `invalid_argument`; files that are not there are `not_found`. Symbolic links in the computer's folder are not copied, and a pull replaces a link in its way instead of writing through it.
 - Each call is a step in the task's history ("Copied 2 files from the phone: a.txt, b.png").
-- Files pushed to Android show in the phone's gallery and photo pickers: Pinky asks the media scanner for them on Android 10 and earlier, and later versions find them by themselves.
+- Files pushed to Android show in the phone's gallery and photo pickers: Pinky asks the media scanner for each one, which publishes it within a second. Without that, Android 10 and earlier leave it out, and later versions keep it pending, hidden from other apps.
 
 #### Uploading a file
 

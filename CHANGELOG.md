@@ -2,6 +2,28 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1203.5 (2026-12-03)
+
+- With Settings › Phones › Restart device service without a password on, when Pinky is already bringing back an iPhone the Mac lost on Wi-Fi, an agent's next step now waits for the iPhone to come back instead of telling the agent to try again in a minute.
+- When an iPhone the Mac lost on Wi-Fi comes back just as an agent connects to it, the agent now waits for the iPhone instead of rarely being told it is offline.
+
+## 2026.1203.4 (2026-12-03)
+
+- On Android, when the background display an agent works on closes by itself while the phone stays connected, Pinky now opens a new one at the agent's next step instead of failing every screen read with "no display". If it closes again in the same task, the task moves to the phone's own screen. Thanks @haoxueren for reporting it.
+- On Android 11 and later, pictures an agent copies to the phone's Pinky folder now show up in its gallery and photo pickers right away, as they already did on Android 10 and earlier. Thanks @haoxueren for reporting it.
+
+## 2026.1203.3 (2026-12-03)
+
+- Pinky now reminds agents that when another of their tools can do a step directly, such as the app's own MCP server, they should use it instead of tapping through the app on your phone, unless you asked for that step on the phone.
+
+## 2026.1203.2 (2026-12-03)
+
+- With an iPhone on Windows, looking at its screen or opening an app no longer fails once after the phone drops a connection that has gone quiet: Pinky connects again and tries once more, as it does on a Mac. This works with Windows in any language.
+
+## 2026.1203.1 (2026-12-03)
+
+- `pinky decide`, which answers approvals while Pinky runs fake phones for testing (`pinky daemon --fake`), now refuses a decision it doesn't take and lists the ones it does, where a typo used to be passed on and fail with an unrelated error. It exits with status 2 for that and for a missing word, as Pinky's other commands do. Thanks @6moran.
+
 ## 2026.1202.2 (2026-12-02)
 
 - `pinky helper` now exits with status 2 instead of 1 when its command line is wrong, as Pinky's other commands do, so a script can tell a mistyped command from an install that failed. A flag it doesn't take is reported once instead of twice. Thanks @6moran.
