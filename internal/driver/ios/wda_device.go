@@ -528,8 +528,26 @@ func (d *WDADevice) toPoints(p screen.Point) wdaPoint {
 
 // Observe implements driver.Device: WDA's page source, with frames. A tree
 // that does not come in time, or an app whose tree is known to be too slow,
-// makes a read of what OCR finds in a picture instead (wda_tree.go).
+// makes a read of what OCR finds in a picture instead (wda_tree.go). An app
+// that has just come to the front and lists nothing yet, or whose page is
+// still to come, is read again once it lists something and its page came
+// (wda_start.go).
 func (d *WDADevice) Observe(ctx context.Context, opt driver.ObserveOptions) (*screen.Screen, error) {
+	before := d.trees.shown()
+	s, root, err := d.observeOnce(ctx, opt)
+	if err != nil || !d.startingUp(s, root, before) || !d.awaitStart(ctx, s.App.ID) {
+		return s, err
+	}
+	// The picture and OCR's text are taken again with the tree.
+	if again, _, err := d.observeOnce(ctx, opt); err == nil {
+		return again, nil
+	}
+	return s, nil
+}
+
+// observeOnce is one read of the screen (Observe), with the tree it listed,
+// if any.
+func (d *WDADevice) observeOnce(ctx context.Context, opt driver.ObserveOptions) (*screen.Screen, *wdaNode, error) {
 	var (
 		wg       sync.WaitGroup
 		root     *wdaNode
@@ -622,7 +640,7 @@ func (d *WDADevice) Observe(ctx context.Context, opt driver.ObserveOptions) (*sc
 	} else if srcErr == nil && !treeless && tm.source >= wdaTreeSlow {
 		d.trees.slower(d.appOr(app), level, time.Now())
 	}
-	d.trees.sawApp(app.BundleID)
+	d.trees.sawApp(app)
 	// At the end, once the picture is in (pictured.Wait below).
 	defer func() { d.noteSlowRead(start, tm, root, gate != nil) }()
 	w, h := d.size() // d.source saw the orientation
@@ -647,21 +665,17 @@ func (d *WDADevice) Observe(ctx context.Context, opt driver.ObserveOptions) (*sc
 		}
 	}
 	if srcErr != nil {
-		return nil, fmt.Errorf("observe: %w", srcErr)
+		return nil, nil, fmt.Errorf("observe: %w", srcErr)
 	}
 	if treeless {
 		s.TreeTooSlow = true
 		if ocrDone {
 			addOCR(s, lines)
 		}
-		return s, nil
+		return s, nil, nil
 	}
 	s.Partial = level == treeShallow
-	scale := d.scale
-	if root.Rect.Width > 0 {
-		scale = float64(w) / root.Rect.Width
-	}
-	s.Elements, s.Keyboard, s.KeyboardFrame = wdaScreenElements(root, scale, w, h, wdaTreeApp(root))
+	s.Elements, s.Keyboard, s.KeyboardFrame = d.elementsOf(root)
 	if len(s.Elements) == 0 && !locked {
 		// Nothing of the app in its tree: the lock screen may be in front
 		// while lockdown says unlocked (GitHub issue #7: a first read gave
@@ -669,7 +683,7 @@ func (d *WDADevice) Observe(ctx context.Context, opt driver.ObserveOptions) (*sc
 		// knows whether the lock screen shows.
 		if l, err := d.c.locked(ctx); err == nil && l {
 			s.Locked = true
-			return s, nil
+			return s, root, nil
 		}
 	}
 	if ocrDone && picSized && picWide != (w > h) {
@@ -688,7 +702,18 @@ func (d *WDADevice) Observe(ctx context.Context, opt driver.ObserveOptions) (*sc
 	if ocrDone {
 		addOCR(s, lines)
 	}
-	return s, nil
+	return s, root, nil
+}
+
+// elementsOf lists a tree's elements, in pixels of the screen the way it is
+// turned now.
+func (d *WDADevice) elementsOf(root *wdaNode) ([]screen.Element, bool, screen.Rect) {
+	w, h := d.size()
+	scale := d.scale
+	if root.Rect.Width > 0 {
+		scale = float64(w) / root.Rect.Width
+	}
+	return wdaScreenElements(root, scale, w, h, wdaTreeApp(root))
 }
 
 // pictureWide reports whether a picture (JPEG or PNG) is wider than it is

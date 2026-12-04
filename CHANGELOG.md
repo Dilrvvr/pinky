@@ -2,6 +2,22 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1204.9 (2026-12-04)
+
+- On iPhones with iOS 27 or later, fewer steps wait the full 3 s: some swipes and slow drags now end once the screen holds still, and a tap or typing on a screen that never stops changing, such as a video or a live page, ends after about 1.5 s with `settle: live`. Over Wi-Fi, launching an app no longer counts as done before the app shows. Thanks @CharlesDaiii for reporting it.
+- With Pinky on the iPhone, and on iOS Simulators, agents no longer see each item of a menu twice, once as a button without a name.
+- Agents no longer see text read from the screen's picture that only repeats, with misspellings, what a button or label already says, or icons read as stray characters.
+- With Pinky on the iPhone, and on iOS Simulators, agents no longer see a web page's buttons under a menu or sheet an app opened over it, where a tap would have chosen a menu item instead.
+- With Pinky on the iPhone, and on iOS Simulators, agents that open a web link while Safari isn't running now see the page instead of Safari's toolbar alone.
+
+## 2026.1204.8 (2026-12-04)
+
+- With Pinky on the iPhone, and on iOS Simulators, agents that open an app that wasn't running now see its first screen instead of an empty screen while the app starts.
+
+## 2026.1204.7 (2026-12-04)
+
+- When an iPhone with iOS 27 or later sends no live picture, its Checkup, and the report sent with Help › Send Feedback…, now also say whether any video reached the computer and, if Pinky dropped it, why. Thanks @zyl14785792799-jpg for reporting it.
+
 ## 2026.1204.6 (2026-12-04)
 
 - With Pinky on the iPhone, and on iOS Simulators, agents no longer see some buttons twice, such as the microphone in a search field or beside the keyboard.

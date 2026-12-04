@@ -138,6 +138,25 @@ func wdaIsElement(accessible bool, e raxElement) bool {
 	return false
 }
 
+// wdaAccessible reports whether WDA's node is an accessibility element.
+// WDA's isAccessible also counts a cell that is not one when its first
+// child is (isWDAccessible), and that child counts too. On the iPhone 17e
+// Simulator (iOS 27.0, WDA 16.15.3, 2026-12-04), every item of a menu
+// (Preview's New Document menu, Safari's menu for a file input) is a Cell
+// with no label, not an accessibility element in XCTest's own flag, whose
+// first child is the item's Button of the same frame: each item was listed
+// twice, once as button "". Such a cell is left out when that child says
+// what the item is; one whose child carries no label still stands for it.
+func wdaAccessible(n *wdaNode, typ int) bool {
+	if typ == xcCell && n.Native != nil && !bool(*n.Native) && strings.TrimSpace(strOr(n.Label)) == "" && len(n.Children) > 0 {
+		first := &n.Children[0]
+		if first.Accessible && first.Visible && strings.TrimSpace(strOr(first.Label)) != "" {
+			return false
+		}
+	}
+	return bool(n.Accessible)
+}
+
 // XCUIElementType numbers of the bars content scrolls under.
 const (
 	xcNavigationBar = 21
@@ -165,6 +184,14 @@ const xcWebView = 58
 // areas keep only the part of them the area shows and the app's own bars
 // and buttons leave uncovered, as on the iOS 27 path too (inScrollAreas,
 // GitHub issue #267).
+//
+// A web view WDA calls not visible is left out with its page. While an app
+// shows a menu or a sheet over a page, XCTest calls the app's own views
+// under it not visible, the web view and the toolbar included, but not the
+// page's elements, which WebKit's content process describes: on the iPhone
+// 17e Simulator (iOS 27.0, WDA 16.15.3, 2026-12-04) Safari's menu for a
+// file input and the file picker it opens left the page's elements listed
+// as visible, under the menu and the picker.
 //
 // app begins every element's path (wdaTreeApp).
 func wdaScreenElements(root *wdaNode, scale float64, w, h int, app string) ([]screen.Element, bool, screen.Rect) {
@@ -214,6 +241,9 @@ func wdaScreenElements(root *wdaNode, scale float64, w, h int, app string) ([]sc
 		case xcTabBar:
 			inTabBar = true
 		case xcWebView:
+			if !e.Visible {
+				return // a page under a menu or a sheet (see above)
+			}
 			inWeb = true
 		}
 		if sys[n] && !inKeyboard {
@@ -232,7 +262,7 @@ func wdaScreenElements(root *wdaNode, scale float64, w, h int, app string) ([]sc
 		if isTopBar(e.Type, bar, h) {
 			tops = append(tops, topBar{r: bar, area: area})
 		}
-		if depth > 0 && !inKeyboard && wdaIsElement(bool(n.Accessible), e) {
+		if depth > 0 && !inKeyboard && wdaIsElement(wdaAccessible(n, e.Type), e) {
 			if r := pixelRect(e.Frame, scale, w, h); !r.Empty() {
 				role, states := raxRole(e, inTabBar)
 				label := raxLabel(e, role)
