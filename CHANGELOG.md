@@ -2,6 +2,33 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1204.6 (2026-12-04)
+
+- With Pinky on the iPhone, and on iOS Simulators, agents no longer see some buttons twice, such as the microphone in a search field or beside the keyboard.
+
+## 2026.1204.5 (2026-12-04)
+
+- On iPhone, a row partly under the navigation bar, the status bar or a floating search bar now shows agents only the part a tap reaches, or nothing when too little of it does, so tapping it no longer lands on the bar.
+- On Android, a list row that the app's own bottom bar or floating button partly covers now shows agents only its visible part, or not at all when too little of it shows, so tapping it no longer presses the button on top, such as Post.
+- In chat apps, a message field whose channel or contact name has a search word in it, such as Slack's "Message #find-a-job", is no longer taken for a search box: agents working read-only can no longer type into it, pressing Enter there asks you first when "Ask before payments, messages and deletions" is chosen in Settings › Safety, and when the chat shows prices, its Send button counts as sending a message rather than as a payment.
+
+## 2026.1204.4 (2026-12-04)
+
+- When an iPhone with iOS 27 or later already has a developer disk image another tool mounted, Pinky now takes it off before mounting its own. If something still stands in the way, Add phone says what to do (quit other iPhone tools, then restart the iPhone) instead of showing the phone's error and trying again every 30 seconds. Thanks @upcsyq for reporting it.
+
+## 2026.1204.3 (2026-12-04)
+
+- On iPhone, Pinky now recognizes iOS's own keyboard in more apps, so agents no longer see its keys as the app's buttons, or what the keyboard covers. Thanks @Jimmy-PM for reporting it.
+
+## 2026.1204.2 (2026-12-04)
+
+- Agents working read-only can now type into WeChat's search box on iPhone. Thanks @Jimmy-PM for reporting it.
+- In chat apps, a message that mentions search, such as "Did you find it?", no longer makes Pinky take its field for a search box. With "Ask before payments, messages and deletions" chosen in Settings › Safety, sending such a message with Enter now asks you first, and agents working read-only can no longer type into its field.
+
+## 2026.1204.1 (2026-12-04)
+
+- On iPhone, a row that an app's own bar or floating button partly covers, or that reaches past the edge of its list, now shows agents only its visible part, or not at all when too little of it shows, so tapping it no longer hits the bar on top: in rednote's note editor, such a tap could post the note. Thanks @CharlesDaiii for reporting it.
+
 ## 2026.1203.5 (2026-12-03)
 
 - With Settings › Phones › Restart device service without a password on, when Pinky is already bringing back an iPhone the Mac lost on Wi-Fi, an agent's next step now waits for the iPhone to come back instead of telling the agent to try again in a minute.
