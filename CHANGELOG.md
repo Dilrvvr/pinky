@@ -2,6 +2,30 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1205.6 (2026-12-05)
+
+- On an iPhone over Wi-Fi, screen reads no longer wait 2.5 s for a picture while something on the screen keeps moving, such as a video playing in a feed. Thanks @SamuelZ12 for reporting it.
+
+## 2026.1205.5 (2026-12-05)
+
+- Diagnostics attached to feedback now also take out IPv6 addresses written in their short form, with "::", such as a phone's address on Wi-Fi.
+
+## 2026.1205.4 (2026-12-05)
+
+- Diagnostics attached to feedback no longer name the app that was open on an iPhone: the log lines of slow screen reads sometimes did.
+
+## 2026.1205.3 (2026-12-05)
+
+- The log of a slow iPhone screen read now also says when each step of the read finished, so it shows which step the read waited for.
+
+## 2026.1205.2 (2026-12-05)
+
+- When an iPhone takes a second or more to read its screen, Pinky's log now says how long each part of the read took (at most once every 15 s), so a report of slow reads that comes with the log shows where the time goes.
+
+## 2026.1205.1 (2026-12-05)
+
+- App logs, crash reports and error messages that Pinky cuts short no longer end in a garbled character when they aren't in English. Thanks @6moran.
+
 ## 2026.1204.9 (2026-12-04)
 
 - On iPhones with iOS 27 or later, fewer steps wait the full 3 s: some swipes and slow drags now end once the screen holds still, and a tap or typing on a screen that never stops changing, such as a video or a live page, ends after about 1.5 s with `settle: live`. Over Wi-Fi, launching an app no longer counts as done before the app shows. Thanks @CharlesDaiii for reporting it.
