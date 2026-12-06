@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/DIYgod/pinky/internal/driver"
+	"github.com/DIYgod/pinky/internal/ocr"
 	"github.com/DIYgod/pinky/internal/screen"
 	goios "github.com/danielpaulus/go-ios/ios"
 )
@@ -117,6 +118,9 @@ type Device struct {
 	startFn func(ctx context.Context, l *link, id int) (*media, error)
 	// hidFn opens the HID session on a stream (tests); nil: newHIDSession.
 	hidFn func(goios.DeviceEntry) (*hidSession, error)
+	// lang keeps the languages OCR reads the screen in (ocr.go); nil reads
+	// in ocr.Languages.
+	lang *ocr.Phone
 	// For tests: the inspector session (nil: axReady's), the lock state
 	// (nil: lockdown's), screenshots (nil: the phone's) and OCR (nil:
 	// recognizeText).
@@ -151,6 +155,12 @@ type Device struct {
 	sb          springBoardWatch
 	capture     captureMarks // what screenshots did not show (capture.go)
 	pb          *pbConn
+
+	procs procConn // the connection the process list is read on (apps.go)
+	// For tests: the app list (nil: the phone's) and the process list (nil:
+	// the phone's, through procs).
+	browseFn func() (appList, error)
+	procsFn  func(context.Context) (map[uint64]string, error)
 
 	logs appLogs // the apps whose logs a task reads (logs.go)
 
@@ -201,7 +211,9 @@ func dialDevice(ctx context.Context, info driver.Info, log *slog.Logger) (*Devic
 	if err != nil {
 		return nil, err
 	}
-	return &Device{info: info, l: l, log: logTo(log), done: make(chan struct{}), two: twoScreens(info.Model)}, nil
+	d := &Device{info: info, l: l, log: logTo(log), done: make(chan struct{}), two: twoScreens(info.Model)}
+	d.lang = d.newLanguages()
+	return d, nil
 }
 
 // run starts what an open device runs beside its stream.
@@ -214,9 +226,10 @@ func (d *Device) run() {
 	go d.orientLoop()
 	// An agent's reads come with OCR, and a program's first recognition
 	// waits while macOS compiles the recognizer's models: 28 s of a first
-	// phone_connect's 29 on a Mac mini (2026-11-15). Load them now, in the
-	// background, so that the agent's first read finds them ready.
-	ocrWarm()
+	// phone_connect's 29 on a Mac mini (2026-11-15). Read the phone's
+	// language now and load the models for it, in the background, so that
+	// the agent's first read finds them ready.
+	d.lang.Refresh()
 	// Connect the accessibility service now (the phone answers its first
 	// requests slowly while it builds the first tree it pushes), and the
 	// pasteboard service, whose handshake would otherwise slow the first
@@ -1259,6 +1272,9 @@ func (d *Device) Close() error {
 		d.pb.Close()
 	}
 	d.svcMu.Unlock()
+	if s := d.procs.take(true); s != nil {
+		s.Close()
+	}
 	d.logs.stopAll()
 	errs = append(errs, d.cur().Close())
 	return errors.Join(errs...)

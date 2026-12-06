@@ -2,6 +2,33 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1206.6 (2026-12-06)
+
+- If you use Pinky on your Android phone to do tasks by itself and it happens to be restarting, for example after a crash, Pinky on the computer no longer turns off its accessibility service: it now waits a few seconds for the app to answer first.
+- When you click Update on an Android phone's card while an agent works on that phone, the agent's steps now wait until the update is done instead of reaching the app while it is being replaced.
+- When Pinky on the computer has to reinstall Pinky on your Android phone because the installed app was signed with another key, its notice and What's new now say that this deleted the app's data on the phone, such as saved API keys, scheduled tasks and Activity.
+
+## 2026.1206.5 (2026-12-06)
+
+- If you use Pinky on your Android phone to do tasks by itself, updating it from the computer no longer turns off its accessibility service, so you no longer have to turn it back on after each update. This holds for automatic updates and for Update on the phone's card. Thanks @LumenYoung for reporting it.
+
+## 2026.1206.4 (2026-12-06)
+
+- On an iPhone over Wi-Fi, a screen read that comes a while after the last one no longer takes two seconds or more to get the screen's picture: Pinky now keeps the video's latest picture at hand. Thanks again @SamuelZ12 for the logs.
+
+## 2026.1206.3 (2026-12-06)
+
+- On an iPhone showing a web page or the keyboard, screen reads no longer stop every 30 seconds or so to check the phone's processes. Thanks again @SamuelZ12 for reporting slow reads.
+- Listing and opening apps on an iPhone waits less, especially over Wi-Fi: Pinky now asks the phone only for the app details it uses.
+
+## 2026.1206.2 (2026-12-06)
+
+- On a Mac, text read from the screen's picture is now much more accurate on phones set to Korean, Russian, Thai, Arabic, Vietnamese, French, German and many other languages: Pinky reads it in the phone's own language first, when your version of macOS can read that language. Thanks @waggunet for reporting it.
+
+## 2026.1206.1 (2026-12-06)
+
+- On an iPhone over Wi-Fi, screen reads no longer stop every 30 seconds or so to wait for the phone's list of apps, which made some of them a second or so slower. Thanks @SamuelZ12 for reporting it.
+
 ## 2026.1205.8 (2026-12-05)
 
 - Agents can do more in one `phone_batch` call: a step can find the element it acts on by its text, run only when some text shows or doesn't, or when a switch is on or off, swipe until some text appears, or wait for some text. Every step still goes through your rules and approvals, and the batch stops at a step that can't find what it looks for. Thanks @zerone0x for suggesting it.

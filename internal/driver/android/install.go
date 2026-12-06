@@ -228,11 +228,13 @@ func (d *Device) InstallCompanion(ctx context.Context) error {
 // other services. It is for setup only, when the person asks: the driver
 // never installs anything by itself. A build signed with another key
 // cannot be updated in place; it is turned off, uninstalled (Pinky's own
-// package only) and replaced. On phones whose Google Play Protect checks
-// adb installs, the phone asks the person to allow the app, and the
-// install waits for the answer, up to ctx. The service goes off again a
-// few seconds later, unless an agent works on the phone: Pinky turns it on
-// only while one does.
+// package only, and all of the app's data with it, see replaceCompanion)
+// and replaced. On phones whose Google Play Protect checks adb installs,
+// the phone asks the person to allow the app, and the install waits for
+// the answer, up to ctx. The service goes off again a few seconds later,
+// unless an agent works on the phone (Pinky turns it on only while one
+// does) or it stays on as after a task (companionKept), for Pinky on the
+// phone, say.
 func (d *Device) SetUpCompanion(ctx context.Context, force bool) (CompanionInstall, error) {
 	var res CompanionInstall
 	c := d.newCompanion()
@@ -305,6 +307,13 @@ func (d *Device) installCompanionAPK(ctx context.Context, c *companion.Client, a
 	if before.SignedElsewhere(bundled) {
 		err = errSignedElsewhere
 	} else {
+		// The app's process goes away during the install: close the
+		// driver's link to it first, as UpdateCompanion does, while the app
+		// still answers. Closed afterwards, with the new process still
+		// starting, nobody would answer that Pinky on the phone keeps the
+		// service on, and the service would go off, and on-phone mode with
+		// it.
+		d.companionOff("updating the app")
 		err = c.Install(ctx, apk)
 	}
 	if errors.Is(err, errSignedElsewhere) || err != nil && strings.Contains(err.Error(), "INSTALL_FAILED_UPDATE_INCOMPATIBLE") {
@@ -329,8 +338,11 @@ var errSignedElsewhere = errors.New("the installed companion is signed with anot
 
 // replaceCompanion removes the installed build and installs the APK. The
 // service goes off first, so that Android does not rewrite the person's
-// accessibility setting when the package goes; the app's own settings go
-// with it, which are only how long it stays on without Pinky.
+// accessibility setting when the package goes. The uninstall deletes all
+// of the app's data, and nothing brings it back (the app allows no
+// backups): the model keys the person saved, their schedules, past tasks,
+// the notes Pinky keeps across tasks and the rest of what they set on the
+// phone, on-phone mode among it. An update in place keeps all of it.
 func (d *Device) replaceCompanion(ctx context.Context, c *companion.Client, apk string) error {
 	d.companionOff("replacing the app")
 	if err := c.ForceDisable(ctx); err != nil {
