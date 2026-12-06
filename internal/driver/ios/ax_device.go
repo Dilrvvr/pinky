@@ -79,7 +79,7 @@ func (a *AXDevice) Info() driver.Info { return a.d.info }
 
 // Observe implements driver.Device: the inspector's walk, placed by OCR.
 func (a *AXDevice) Observe(ctx context.Context, opt driver.ObserveOptions) (*screen.Screen, error) {
-	s, _, err := a.d.observeInspector(ctx, opt, ObserveStats{}, true)
+	s, _, err := a.d.observeInspector(ctx, opt, ObserveStats{})
 	return s, err
 }
 
@@ -144,6 +144,8 @@ func (a *AXDevice) Stream(ctx context.Context, opt driver.StreamOptions) (driver
 
 // Close implements driver.Device.
 func (a *AXDevice) Close() error { return a.d.Close() }
+
+func (a *AXDevice) countCloses(c *inFlight) { a.d.countCloses(c) }
 
 // shotSource yields screenshots as frames, as often as the phone takes
 // them (0.35 to 0.75 s each over USB on an iPhone 13 mini), and less often

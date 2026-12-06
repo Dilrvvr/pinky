@@ -62,7 +62,7 @@ func (d *Device) tunnelOnly() bool {
 }
 
 // raxLimits bound one walk over remoteAXService.
-var raxLimits = walkLimits{MaxElements: 400, Budget: 4 * time.Second}
+var raxLimits = walkLimits{MaxElements: 400, Budget: 6 * time.Second}
 
 // raxLimitsWiFi bound one walk over Wi-Fi, where each of its requests (one
 // per node, one after the other) takes tens of milliseconds instead of a
@@ -115,7 +115,6 @@ func (d *Device) raxReady(ctx context.Context) (*raxSession, error) {
 	start := time.Now()
 	s, err := dialRAX(ctx, d.link().entry, wait)
 	d.svcMu.Lock()
-	defer d.svcMu.Unlock()
 	if err != nil {
 		if ctx.Err() == nil {
 			d.raxErr, d.raxFailedAt = err, time.Now()
@@ -124,13 +123,16 @@ func (d *Device) raxReady(ctx context.Context) (*raxSession, error) {
 			d.log.Warn("iphone: remoteAXService did not connect", "device", d.info.ID,
 				"after", time.Since(start).Round(time.Millisecond), "err", err)
 		}
+		d.svcMu.Unlock()
 		return nil, err
 	}
 	d.mu.Lock()
 	closed = d.closed
 	d.mu.Unlock()
 	if closed {
-		// Closed during the dial: Close did not see this session.
+		d.svcMu.Unlock()
+		// Closed during the dial: Close did not see this session. Its
+		// goodbye waits for the phone, so not under svcMu, as in Close.
 		s.Close()
 		return nil, fmt.Errorf("device closed: %w", driver.ErrOffline)
 	}
@@ -138,6 +140,7 @@ func (d *Device) raxReady(ctx context.Context) (*raxSession, error) {
 		d.log.Info("iphone: remoteAXService connected", "device", d.info.ID, "in", time.Since(start).Round(time.Millisecond))
 	}
 	d.rax, d.raxErr = s, nil
+	d.svcMu.Unlock()
 	return s, nil
 }
 
@@ -350,8 +353,13 @@ func (d *Device) observeRAX(ctx context.Context, opt driver.ObserveOptions, st *
 	if web := hasWeb(els); web || st.Complete {
 		// A read that ended early (the app's own two or three elements
 		// before the phone stopped answering) does not tell that a page
-		// is gone.
-		d.noteReadWeb(web)
+		// is gone. The page's app is kept only where the read could
+		// tell it, as for knewFront below.
+		var id string
+		if named {
+			id = s.App.ID
+		}
+		d.noteReadWeb(web, id, start)
 	}
 	parts.app = time.Since(start)
 	if gate != nil {

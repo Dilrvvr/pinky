@@ -80,6 +80,10 @@ type device struct {
 	// agent works on the phone. workSent: dev was told at all.
 	working, workSent bool
 	locked            bool
+	// firstUnlock is set while the phone, as an unlock window last found,
+	// has not been unlocked since it started: that unlock is the person's,
+	// so the unlock card shows although a window is open (unlockwindow.go).
+	firstUnlock bool
 	// screenOff is set while an idle phone that someone watches has its
 	// own screen off without a lock screen (wake.go).
 	screenOff bool
@@ -156,6 +160,10 @@ type device struct {
 	// unlistedAt is when its provider stopped listing the phone; zero
 	// while it is listed.
 	unlistedAt time.Time
+	// lastSeen is when Pinky last had the phone connected, once it is
+	// not: when it went offline, or its record's for a phone not back
+	// since Pinky started (seen.go).
+	lastSeen time.Time
 	// hide is what reads need to hide blocked apps' notifications and
 	// cards (hidden.go); nil until a read needs it.
 	hide *hideState
@@ -299,6 +307,11 @@ type lease struct {
 	// during the task (driver.Ender): the first is replaced, after another
 	// the task moves to the phone's own screen.
 	bgLost int
+	// movedFor is the handoff whose opening moved the apps on the
+	// background display to the phone's own screen, or tried to, and
+	// movedNote what the agent hears of it, again in the handoff's last
+	// result (moveForHandoff).
+	movedFor, movedNote string
 	// filesGranted is set when the person allowed copying files to the
 	// phone for the rest of the task.
 	filesGranted bool

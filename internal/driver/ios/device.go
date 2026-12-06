@@ -15,6 +15,7 @@ import (
 	"github.com/DIYgod/pinky/internal/ocr"
 	"github.com/DIYgod/pinky/internal/screen"
 	goios "github.com/danielpaulus/go-ios/ios"
+	"github.com/danielpaulus/go-ios/ios/xpc"
 )
 
 // inputSettle is how long the device needs after a stream starts before it
@@ -93,9 +94,11 @@ type Device struct {
 	// (axstuck.go).
 	stuck axStuck
 
-	// Whether the last read remoteAXService answered showed web content
-	// (observe.go, noteReadWeb). Under svcMu.
-	readWeb bool
+	// Whether the last read remoteAXService answered showed web content,
+	// in which app, and whether Pinky took that app away since, for the
+	// reads it fails for (observe.go, "The inspector walk and web pages").
+	// Under svcMu.
+	readWeb webRead
 
 	lastFront   screen.App // the home screen app the last read found in front (appid.go)
 	lastFrontAt time.Time
@@ -161,6 +164,9 @@ type Device struct {
 	// the phone's, through procs).
 	browseFn func() (appList, error)
 	procsFn  func(context.Context) (map[uint64]string, error)
+	// For tests: how launches (startApp, launchLocale) connect to the app
+	// service (nil: over the tunnel, dialXPCConn).
+	appDial func(goios.DeviceEntry, string) (*xpc.Connection, error)
 
 	logs appLogs // the apps whose logs a task reads (logs.go)
 
@@ -178,7 +184,14 @@ type Device struct {
 	shotUIDOff bool
 
 	imageDir string // Pinky's folder for developer disk images (checkup.go)
+
+	// closes counts Close under way for the provider, which waits for it
+	// as Pinky quits (Provider.Close); nil when the device is not its.
+	closes *inFlight
 }
+
+// countCloses has Close count itself in c while it runs.
+func (d *Device) countCloses(c *inFlight) { d.closes = c }
 
 // Open connects to a device: its tunnel and the services on it. It goes
 // over USB when it can, and over Wi-Fi when info.Connection is "wifi". It
@@ -1225,8 +1238,14 @@ func (d *Device) Touch(ctx context.Context, a driver.TouchAction, p screen.Point
 }
 
 // Close implements driver.Device. It lifts any held finger, stops the
-// stream on the device and closes the tunnel.
+// stream on the device, says goodbye to remoteAXService (raxSession.Close)
+// and closes the tunnel.
 func (d *Device) Close() error {
+	if d.closes != nil {
+		if end, ok := d.closes.add(); ok {
+			defer end()
+		}
+	}
 	d.mu.Lock()
 	if d.closed {
 		d.mu.Unlock()
@@ -1265,13 +1284,15 @@ func (d *Device) Close() error {
 	if d.ax != nil {
 		d.ax.Close()
 	}
-	if d.rax != nil {
-		d.rax.Close()
-	}
+	rax := d.rax
+	d.rax = nil
 	if d.pb != nil {
 		d.pb.Close()
 	}
 	d.svcMu.Unlock()
+	if rax != nil {
+		rax.Close() // waits for the phone's goodbye, so not under svcMu
+	}
 	if s := d.procs.take(true); s != nil {
 		s.Close()
 	}
