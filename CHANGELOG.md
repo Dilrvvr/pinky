@@ -2,6 +2,42 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1213.9 (2026-12-13)
+
+- Setting a phone's simulated location to a latitude or longitude of NaN is now refused instead of passed on to the phone. Thanks @sarankumar1325.
+
+## 2026.1213.8 (2026-12-13)
+
+- Sizes just under the next unit now read in that unit: 1 MB instead of 1000 KB, 1 TB instead of 1000 GB. Thanks @sarankumar1325.
+
+## 2026.1213.7 (2026-12-13)
+
+- When Pinky starts while your Mac is already on your iPhone's Personal Hotspot, it now finds the iPhone there instead of leaving it offline. Thanks @SamuelZ12.
+- If macOS doesn't let Pinky look for iPhones on your network, the iPhone's checkup now says so and opens the Local Network setting.
+
+## 2026.1213.6 (2026-12-13)
+
+- On an iPhone whose connection is slow, screen reads no longer take ten seconds or more each when the phone is slow to list its running apps. Thanks @bbnotcode.
+
+## 2026.1213.5 (2026-12-13)
+
+- On an iPhone, a tap no longer lands on a notification banner that came after the agent read the screen: Pinky looks again just before it taps, and when a banner now covers the spot, it taps nothing and tells the agent. Thanks @bbnotcode.
+
+## 2026.1213.4 (2026-12-13)
+
+- Pinky on an Android phone now counts a screen that is off, or shows only the always-on clock, as locked: the agent asks you to turn the phone on instead of reading an empty screen again and again. Thanks @pseudoyu.
+
+## 2026.1213.3 (2026-12-13)
+
+- While another agent on an Android phone (such as Claude Code in Termux) is using it, Pinky's own screens there now say so, with a **Stop** button. **Start** waits until it's done, and the floating button hides meanwhile, so it no longer gets in the agent's way. Thanks @pseudoyu.
+
+## 2026.1213.2 (2026-12-13)
+
+- A scheduled task in Pinky on an Android phone now waits, up to 15 minutes, while another agent on that phone (such as Claude Code in Termux) is using it, instead of failing and losing that run. Thanks @pseudoyu.
+- Connecting an Android phone by IP address or Tailscale address that has not allowed this computer yet now waits for you to tap Allow on the phone, instead of failing at once. Thanks @pseudoyu.
+- While an iPhone's accessibility service is not answering, a batch step that swipes until some text shows no longer stops at a row that is still scrolled out of view. Thanks @pseudoyu.
+- The diagnostics in **Help › Send Feedback…** no longer include task titles or Tailscale login names. Thanks @pseudoyu.
+
 ## 2026.1213.1 (2026-12-13)
 
 - An Android phone you add with **Add phone › Android › Connect by IP address** now connects again by itself after Pinky, adb or the computer restarts, and says why while it is offline. Removing it from Pinky no longer turns off the network connection another computer set up on it. Thanks @pseudoyu.
