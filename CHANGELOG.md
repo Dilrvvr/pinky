@@ -2,6 +2,22 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1214.4 (2026-12-14)
+
+- **What's new** on the update card now shows the changes of every release since the version you run, not only the newest one, so you can see everything an update brings before you install it. Thanks @KorenKrita.
+
+## 2026.1214.3 (2026-12-14)
+
+- An approval no longer comes twice on the computer, as the floating approval card and a notification that covered it: the card alone shows it. Unlocking a phone and steps on the phone still come as notifications.
+
+## 2026.1214.2 (2026-12-14)
+
+- On Android phones, opening an app by name and showing app names no longer wait while Pinky reads the phone's app list again: it uses the list it has and refreshes it in the background. Thanks @KorenKrita.
+
+## 2026.1214.1 (2026-12-14)
+
+- Installing Pinky on an iPhone with a paid Apple developer team now gets the full Pinky with its own VPN instead of the lite version that needs LocalDevVPN. Thanks @pseudoyu, and @bkonia for the report.
+
 ## 2026.1213.9 (2026-12-13)
 
 - Setting a phone's simulated location to a latitude or longitude of NaN is now refused instead of passed on to the phone. Thanks @sarankumar1325.
