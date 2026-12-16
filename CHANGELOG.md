@@ -2,6 +2,38 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1216.4 (2026-12-16)
+
+- On an iPhone, when a tap at the top left opens another app, the result now says the status bar's ◀ link back to another app may have taken it, and the log lists the status bar's items before every tap so the cause can be found.
+
+## 2026.1216.3 (2026-12-16)
+
+- iPhones and iPads on iOS 27 now turn the screen without Pinky on the iPhone when the phone supports it (tried on iOS 27.2), for agents and for Rotate in the ⋯ menu under the phone. Thanks @ljh740.
+
+## 2026.1216.2 (2026-12-16)
+
+- Nano payment links (`nano:` and the older `xrb:`) now ask under Payments, like Bitcoin and the other wallet links. Thanks @dhyabi2.
+
+## 2026.1216.1 (2026-12-16)
+
+- On an iPhone, a tap is no longer sent when a notification banner that is still sliding in covers its target. On any phone, a tap that brings another app to the front now says which app came up and returns uncertain instead of settled, so an agent that did not mean to open it goes back instead of carrying on there. Thanks @bbnotcode for the logs.
+
+## 2026.1215.7 (2026-12-15)
+
+- Unlock without asking now works on phones such as the Galaxy Z Flip4, whose touchscreen sends a key of its own when the phone wakes: Pinky no longer takes that for the person touching the phone and pausing the task. Thanks @JTBCPD for tracking it down.
+
+## 2026.1215.6 (2026-12-15)
+
+- On an iPad in landscape, elements on the Home Screen, Dock, App Library and in system alerts now show where they really are, so tapping them by ref, reading their lists and telling whether the screenshot shows them work there too. Thanks @ArietidsZ for the detailed report.
+
+## 2026.1215.5 (2026-12-15)
+
+- Network traffic an agent reads no longer shows a token in the part of a link after #, where some sign-ins put it, nor a credential written after "Bearer" on the next line or after a tab. Thanks @751836594.
+
+## 2026.1215.4 (2026-12-15)
+
+- An agent can now fold a foldable iPhone (the iPhone Duo, on iOS 27) with phone_device: closed, half open or open. As the phone folds, whether the agent or the person folds it, Pinky follows it to the screen in use. Thanks @ljh740.
+
 ## 2026.1215.3 (2026-12-15)
 
 - A size just under the next unit now shows in that unit: the update card says 1.0 MB instead of 1024 KB, and an agent reading network traffic sees 1.0 MB or GB instead of 1024.0 KB or MB. Thanks @6moran.

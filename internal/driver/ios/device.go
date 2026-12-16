@@ -86,6 +86,27 @@ type Device struct {
 	echo        map[string]*echoCount // what input did on each display, by key (multiinput.go)
 	hidProbed   bool                  // the HID services were asked for once (probeHIDServices)
 
+	// hinge folds a foldable (fold.go, fold_device.go). foldable says the
+	// phone said it has one, foldKnown that it answered either way, and
+	// foldAsked when it was last asked (unix nanos). running says run
+	// started what an open device runs, and watchOnce starts following the
+	// displays once (watchDisplays).
+	hinge     hinge
+	foldable  atomic.Bool
+	foldKnown atomic.Bool
+	foldAsked atomic.Int64
+	foldFirst chan struct{} // closed once the first question ended
+	foldOnce  sync.Once
+	running   bool
+	watchOnce sync.Once
+
+	// cdTurnable says the phone turns over CoreDevice (turn.go),
+	// cdTurnKnown that it answered either way, and cdTurnAsked when it was
+	// last asked (unix nanos).
+	cdTurnable  atomic.Bool
+	cdTurnKnown atomic.Bool
+	cdTurnAsked atomic.Int64
+
 	lastInput  atomic.Int64 // unix nanos of the last input or launch Pinky sent
 	lastLaunch atomic.Int64 // unix nanos of when the phone last answered a launch Pinky sent (markLaunched)
 	lastShot   atomic.Int64 // unix nanos of the last screenshot the phone gave
@@ -265,6 +286,7 @@ func newDevice(info driver.Info, l *link, log *slog.Logger) *Device {
 	d := &Device{info: info, l: l, log: logTo(log), done: make(chan struct{}), two: twoScreens(info.Model),
 		stuck: stuckRunOf(info.ID)}
 	d.lang = d.newLanguages()
+	d.initHinge()
 	return d
 }
 
@@ -276,6 +298,7 @@ func (d *Device) run() {
 	d.reconnect = d.reconnectCore
 	go d.idleLoop()
 	go d.orientLoop()
+	d.startWatch()
 	// An agent's reads come with OCR, and a program's first recognition
 	// waits while macOS compiles the recognizer's models: 28 s of a first
 	// phone_connect's 29 on a Mac mini (2026-11-15). Read the phone's
@@ -310,7 +333,8 @@ func (d *Device) prepare(ctx context.Context) error {
 // readDisplays connects the display info service and reads the phone's
 // displays, which the stream starts on.
 func (d *Device) readDisplays(ctx context.Context) error {
-	svc, err := dialCoreDevice(d.link().entry, deviceInfoService)
+	e := d.link().entry
+	svc, err := dialCoreDevice(e, deviceInfoService)
 	if err != nil {
 		return err
 	}
@@ -322,6 +346,11 @@ func (d *Device) readDisplays(ctx context.Context) error {
 	d.svcMu.Lock()
 	d.info2, d.hasInfo = svc, true
 	d.svcMu.Unlock()
+	if mayFold(d.info.Model, d.info.OSVersion) && d.foldAsked.CompareAndSwap(0, time.Now().UnixNano()) {
+		d.askHingeLater(e)
+	}
+	d.cdTurnAsked.Store(time.Now().UnixNano())
+	go d.askTurn()
 	d.noteDisplays(di)
 	return nil
 }
