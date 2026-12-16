@@ -2,6 +2,35 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1217.1 (2026-12-17)
+
+- New switch in Settings › Phones: Add new Android phones automatically. Turn it off and an Android phone or emulator Pinky hasn't used waits in the list as a new phone until you choose Use; until then Pinky installs nothing on it, changes nothing on it and lets no agent use it. Phones you've used before, and emulators you start from Add phone, connect as before.
+- A scheduled task set to run once, on a day when the clocks go forward at midnight (as in Chile), now runs on that day instead of a day early.
+
+## 2026.1216.10 (2026-12-16)
+
+- On Android, a tap that opens the share sheet or the photo picker, or that shares or picks a photo there, no longer comes back as uncertain or stops a batch. Thanks @pseudoyu.
+
+## 2026.1216.9 (2026-12-16)
+
+- `pinky app` with a word it does not take, such as `pinky app now --verbose`, now stops with its usage instead of starting without the flags after the word, as `pinky daemon`, `pinky mcp` and `pinky update` already do. Thanks @6moran.
+
+## 2026.1216.8 (2026-12-16)
+
+- On the iPhone, swipe a task in Activity to delete it with its steps, screenshots and recordings, and touch and hold a task's words to select and copy them. Thanks @ljh740.
+
+## 2026.1216.7 (2026-12-16)
+
+- The mirror of an iPhone or iPad no longer shows a black strip at the right and bottom, so the frame around it is even whichever way the phone is turned, and an iPad's rounded corners no longer cut into its status bar. Thanks @liuzhiquann.
+
+## 2026.1216.6 (2026-12-16)
+
+- On Android, a tap that opens or answers a permission dialog, or a button that closes its app and shows the home screen, no longer comes back as uncertain or stops a batch. Thanks @pseudoyu.
+
+## 2026.1216.5 (2026-12-16)
+
+- While an iPhone's or iPad's accessibility service does not answer, Pinky asks it at most every 15 seconds and answers the screen reads in between at once, so an agent no longer waits seconds for each read that cannot succeed. The words about restarting, for agents and in the checkup, now name the iPad on an iPad.
+
 ## 2026.1216.4 (2026-12-16)
 
 - On an iPhone, when a tap at the top left opens another app, the result now says the status bar's ◀ link back to another app may have taken it, and the log lists the status bar's items before every tap so the cause can be found.
