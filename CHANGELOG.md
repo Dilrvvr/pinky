@@ -2,6 +2,27 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1217.9 (2026-12-17)
+
+- An error from Pinky on an iPhone while it pairs no longer shows a garbled character where a long message in Chinese or with emoji was cut short.
+- Installing an app on an Android phone no longer leaves a copy of it on the phone when the connection drops during the install, and copies left by earlier installs are removed.
+
+## 2026.1217.8 (2026-12-17)
+
+- With Route over the cable during tasks on, an Android phone that stops answering while Pinky sets up its route no longer stalls Read network traffic until Pinky restarts.
+
+## 2026.1217.7 (2026-12-17)
+
+- An Android phone on Wi-Fi with both IPv4 and IPv6 is now reached at its new address as soon as it announces one, instead of at its old IPv4 address until that runs out.
+
+## 2026.1217.6 (2026-12-17)
+
+- Pinky on an Android phone no longer gets stuck on the background screen when its Wireless debugging connection closes while it is sending.
+
+## 2026.1217.5 (2026-12-17)
+
+- Listing the files in an Android phone's Pinky folder no longer hangs, or breaks the next file step, when the phone refuses to read a folder in it.
+
 ## 2026.1217.4 (2026-12-17)
 
 - With Route over the cable during tasks on, an Android phone no longer loses its web for the rest of a task when its connection drops for a moment or it moves from the cable to Wi-Fi.
