@@ -2,6 +2,28 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1220.6 (2026-12-20)
+
+- Unlocking an iPhone from the computer now presses Home to wake a dark screen that Pinky took for lit, instead of swiping on a black screen, and says when the screen may not have woken up. Thanks @noahark for the report.
+- Pressing Home under the phone's picture to wake a locked phone no longer pauses the agent working on it: it carries on as soon as the phone is unlocked. Thanks @noahark for the report.
+
+## 2026.1220.5 (2026-12-20)
+
+- On an iPhone, a swipe that starts a few pixels inside the bottom or left edge now starts on the edge itself, so it can go home or back instead of scrolling the app. Agents are also told to use phone_key home or back for that. Thanks @noahark for the report.
+
+## 2026.1220.4 (2026-12-20)
+
+- When your Mac is on your iPhone's Personal Hotspot and the iPhone doesn't announce itself on the network, Pinky now finds it there also when the iPhone won't say who it is until Pinky opens a session with it, instead of leaving it offline. Thanks @SamuelZ12 for the report and the log.
+
+## 2026.1220.3 (2026-12-20)
+
+- When an agent's settings file isn't valid JSON, Settings › Agents now says on which line and column also for a mistake inside a value, such as `tru` for `true` or a number with a leading zero, where it used to give no place. Thanks @6moran.
+
+## 2026.1220.2 (2026-12-20)
+
+- Typing on an iPhone now works in apps whose text fields let go of the cursor when the on-screen keyboard hides: Pinky gives the field its focus back before it types. Based on work by @wizd.
+- Typing on an iPhone now works in apps that ignore pasted text but take keys, such as some search fields: Pinky types the text as keys instead and says so. Thanks @SamuelZ12 for testing both in SkinX.
+
 ## 2026.1220.1 (2026-12-20)
 
 - Ask Pinky has a ready-made setting for Rapid-MLX, a model server that runs on Macs with Apple silicon, next to Ollama and LM Studio. Thanks @raullenchai.
