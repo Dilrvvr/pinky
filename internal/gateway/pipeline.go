@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -542,6 +543,9 @@ type prep struct {
 	// decider is the element whose verdict decided, which may enclose the
 	// target (a Pay button around a price label).
 	decider *screen.Element
+	// pressable lists the buttons that typed text may press because nothing
+	// has the focus (pressableByText).
+	pressable []screen.Element
 	// unplaced is set when the ref is on the screen without a position.
 	unplaced bool
 	// exempted lists the rules the person always allows in the app that
@@ -566,6 +570,9 @@ type prep struct {
 	settleFull bool
 	// follow follows a home screen's page under a drag (dragfollow.go).
 	follow *dragFollow
+	// focused checks, once the tap on the field to type into went out,
+	// that the text goes into a field (checkFocus).
+	focused func(context.Context) error
 	// secret is set when the action may enter a password, a one-time code
 	// or a passcode: typing into such a field, typing where Pinky cannot
 	// tell the field and the screen has one, or a tap on an app's hidden
@@ -809,11 +816,44 @@ func (g *Gateway) runUnread(ctx context.Context, l *lease, c Call, a Action) *Re
 // against every element under the finger (both fingers of a pinch), not
 // only the smallest one, so a price label inside a Pay button still counts
 // as tapping Pay, and against the text only OCR reads there (p.ocr), so
-// "Pay" on a web page without accessibility elements counts too. The strictest verdict wins;
-// p.decider records which element decided.
+// "Pay" on a web page without accessibility elements counts too. Text that may
+// press a button is checked as a tap on each it may press (p.pressable). The
+// strictest verdict wins, and verdicts that ask add up; p.decider records which
+// element decided.
 func (g *Gateway) evaluate(p *prep, cur *screen.Screen) policy.Verdict {
 	v := g.policy.Evaluate(p.input)
 	p.decider = p.target
+	also := func(op policy.Op, e *screen.Element) {
+		in := p.input
+		in.Op, in.Target = op, e
+		switch w := g.policy.Evaluate(in); {
+		case w.Decision > v.Decision:
+			v = w
+			p.decider = e
+		case w.Decision == policy.Ask && v.Decision == policy.Ask:
+			// Both ask: what the person allowed for the task must cover
+			// every rule that asked, and the card names the payment.
+			first, second := v, w
+			if paymentRank(w, e) > paymentRank(v, p.decider) {
+				first, second = w, v
+				p.decider = e
+			}
+			v = first
+			v.Asks = slices.Clone(first.Asks)
+			for _, r := range second.Asks {
+				if !slices.Contains(v.Asks, r) {
+					v.Asks = append(v.Asks, r)
+				}
+			}
+		case w.Decision == policy.Allow && v.Decision == policy.Allow && len(v.Exempted) == 0 && len(w.Exempted) > 0:
+			// The Pay button around the price label: what lets the tap
+			// through is the person's Always allow for it.
+			v.Exempted = w.Exempted
+		}
+	}
+	for i := range p.pressable {
+		also(policy.OpTap, &p.pressable[i])
+	}
 	pts := p.fingers()
 	if len(pts) == 0 {
 		return v
@@ -830,20 +870,22 @@ func (g *Gateway) evaluate(p *prep, cur *screen.Screen) policy.Verdict {
 	}
 	under = append(under, p.ocr...)
 	for i := range under {
-		e := under[i]
-		in := p.input
-		in.Target = &e
-		switch w := g.policy.Evaluate(in); {
-		case w.Decision > v.Decision:
-			v = w
-			p.decider = &e
-		case w.Decision == policy.Allow && v.Decision == policy.Allow && len(v.Exempted) == 0 && len(w.Exempted) > 0:
-			// The Pay button around the price label: what lets the tap
-			// through is the person's Always allow for it.
-			v.Exempted = w.Exempted
-		}
+		also(p.input.Op, &under[i])
 	}
 	return v
+}
+
+// paymentRank orders the elements an approval may name: one that moves money
+// by itself (Pay), then one that counts as a payment for an amount elsewhere
+// on the screen (Delete next to a price), then any other.
+func paymentRank(v policy.Verdict, e *screen.Element) int {
+	switch {
+	case !v.Has(policy.Payment):
+		return 0
+	case !policy.MovesMoney(e):
+		return 1
+	}
+	return 2
 }
 
 // fingers returns where a tap, swipe or pinch first touches the screen:
@@ -1103,6 +1145,8 @@ func (g *Gateway) prepare(ctx context.Context, l *lease, a Action, cur *screen.S
 			// The focused field is unknown and might be the password field.
 			return p, &Result{Status: StatusBlocked, Rule: policy.RuleCredentials,
 				Message: "This screen has a password or code field and Pinky cannot tell which field has focus. Nothing was done. Pass ref to type into a specific field, or call phone_handoff for credentials."}
+		} else if prov.Platform() == driver.Android {
+			p.pressable = pressableByText(a, cur)
 		}
 	case "swipe":
 		p.input.Op = policy.OpSwipe
@@ -1262,6 +1306,101 @@ func credentialOnScreen(s *screen.Screen) bool {
 		}
 	}
 	return false
+}
+
+// pressableByText returns the buttons that text typed on an Android screen
+// may press when nothing on it has the focus. The first key makes Android
+// focus an element of its choice, such as Pay in a dialog that just opened,
+// and a space or Enter after it presses that. The app may also hold the
+// focus in something the tree does not show, which cannot be told apart.
+func pressableByText(a Action, cur *screen.Screen) []screen.Element {
+	if !a.Submit && !strings.ContainsAny(a.Text, " \n\r") {
+		return nil
+	}
+	var out []screen.Element
+	for _, e := range cur.Elements {
+		if e.Source == screen.SourceOCR || e.Has(screen.StateDisabled) || e.Has(screen.StateEditable) {
+			continue
+		}
+		switch e.Role {
+		case screen.RoleButton, screen.RoleLink, screen.RoleSwitch, screen.RoleCheckbox:
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// noFocusError stops a phone_type before its text: the tap on the field it
+// names left the focus elsewhere, and there the text may press a button that
+// the rules do not let it press unasked.
+type noFocusError struct {
+	verdict policy.Verdict
+	field   bool // a text field has the focus, and the rules do not let the text into it unasked
+	screen  *screen.Screen
+}
+
+func (e *noFocusError) Error() string { return "the field did not take the focus" }
+
+func (e *noFocusError) result(ref int) *Result {
+	if e.field {
+		msg := fmt.Sprintf("After the tap on [%d], a text field that reads differently has the focus. The text would go there, which the rule %q ", ref, e.verdict.Rule)
+		if e.verdict.Decision == policy.Deny {
+			msg += "refuses. Nothing was typed."
+		} else {
+			msg += "asks the person about. Nothing was typed. To type there, call phone_type without ref, which asks them."
+		}
+		return &Result{Status: StatusBlocked, Rule: e.verdict.Rule, Message: msg}
+	}
+	msg := fmt.Sprintf("[%d] was tapped but did not take the focus, so the text could press a button instead, which the rule %q ", ref, e.verdict.Rule)
+	if e.verdict.Decision == policy.Deny {
+		msg += "refuses. Nothing was typed. Look at the screen: the tap may have opened something to choose from."
+	} else {
+		msg += "asks the person about. Nothing was typed. Look at the screen: the tap may have opened something to choose from. To type there all the same, call phone_type without ref, which asks them."
+	}
+	return &Result{Status: StatusBlocked, Rule: e.verdict.Rule, Message: msg}
+}
+
+// checkFocus looks at an Android screen after the tap on the field that text
+// is for. Some fields take no focus: a disabled one, or a date field that
+// opens a picker. Android then focuses an element of its choice on the first
+// key, and a space or Enter presses it. Others open a page with a field of its
+// own, as a search box does. So the text is judged as phone_type without ref is:
+// by what has the focus now, a field too, since that is where it goes. cur is the screen before the
+// tap, whose verdict let the action run.
+func (g *Gateway) checkFocus(ctx context.Context, l *lease, a Action, p *prep, cur *screen.Screen) error {
+	d := l.dev
+	g.mu.Lock()
+	android := d.info.Platform == driver.Android
+	g.mu.Unlock()
+	if !android || !a.Submit && !strings.ContainsAny(a.Text, " \n\r") {
+		return nil
+	}
+	allowed := g.evaluate(p, cur).Asks
+	for try := 0; ; try++ {
+		now, err := g.observe(ctx, d, false)
+		if err != nil {
+			return err
+		}
+		q := &prep{input: p.input}
+		q.input.App, q.input.Screen, q.input.Target = now.App, now, nil
+		if f, ok := now.Focused(); ok {
+			q.target, q.input.Target = &f, &f
+		} else {
+			q.pressable = pressableByText(a, now)
+		}
+		v := g.evaluate(q, now)
+		v.Asks = slices.DeleteFunc(slices.Clone(v.Asks), func(r string) bool { return slices.Contains(allowed, r) })
+		if v.Decision == policy.Allow || v.Decision == policy.Ask && (len(v.Asks) == 0 || g.granted(l, v, q)) {
+			return nil
+		}
+		// A slow app may still be giving the field the focus.
+		if try == 2 {
+			return &noFocusError{verdict: v, field: q.target != nil && (q.target.Role == screen.RoleInput || q.target.Has(screen.StateEditable)), screen: now}
+		}
+		if !sleepCtx(ctx, g.opt.PollInterval, nil) {
+			return ctx.Err()
+		}
+	}
 }
 
 // listSwipeLine is swipeLine for a phone_read_list swipe: the finger
@@ -2115,6 +2254,9 @@ func (g *Gateway) executeOn(ctx context.Context, l *lease, c Call, a Action, p *
 	if a.Tool == "drag" && dev != nil {
 		p.follow = g.followDrag(d, dev, onBG, cur, p)
 	}
+	if a.Tool == "type" {
+		p.focused = func(ctx context.Context) error { return g.checkFocus(ctx, l, a, p, cur) }
+	}
 	if dev == nil {
 		cancel()
 		res := errResult(ErrDeviceOffline, "%s is offline. Nothing was done.", d.name())
@@ -2154,6 +2296,12 @@ func (g *Gateway) executeOn(ctx context.Context, l *lease, c Call, a Action, p *
 		g.mu.Unlock()
 	}
 	if err != nil {
+		var no *noFocusError
+		if errors.As(err, &no) {
+			res := g.attachScreen(l, no.result(a.Ref), no.screen)
+			g.recordStep(l, step, a, c, p, res, start, before, "", "")
+			return res
+		}
 		res := g.actionError(l, err)
 		g.recordStep(l, step, a, c, p, res, start, before, "", "")
 		return res
@@ -2421,6 +2569,11 @@ func (g *Gateway) perform(ctx context.Context, dev driver.Device, a Action, p *p
 			}
 			if !sleepCtx(ctx, g.opt.PollInterval, nil) {
 				return ctx.Err()
+			}
+			if p.focused != nil {
+				if err := p.focused(ctx); err != nil {
+					return err
+				}
 			}
 		}
 		return dev.Type(ctx, a.Text, driver.TypeOptions{Append: a.Append, Submit: a.Submit})
