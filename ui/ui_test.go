@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"sync"
@@ -9,6 +10,7 @@ import (
 
 	mg "github.com/egoist/mygo/ui"
 
+	"github.com/DIYgod/pinky/cmd/pinky/locales"
 	"github.com/DIYgod/pinky/internal/driver"
 	"github.com/DIYgod/pinky/internal/gateway"
 	"github.com/DIYgod/pinky/internal/screen"
@@ -347,6 +349,192 @@ func TestApprovalPanelKeys(t *testing.T) {
 	if !hasText(tt, "Denied") {
 		t.Errorf("no confirmation: %q", tt.Texts())
 	}
+}
+
+// TestApprovalPanelKeysWaitForTheClick checks that Return and Esc answer
+// nothing in a panel the person has not touched: on GNOME the panel comes up
+// with the keyboard, so they may be typed for another app.
+func TestApprovalPanelKeysWaitForTheClick(t *testing.T) {
+	for _, k := range []struct {
+		name string
+		key  mg.Key
+		want string
+	}{{"Return", mg.KeyEnter, "Allowed once"}, {"Esc", mg.KeyEscape, "Denied"}} {
+		t.Run(k.name, func(t *testing.T) {
+			ta := newTestApp(t, fakeapi.OnePhone)
+			ta.waitFor(t, "the payment approval", func() bool { _, ok := ta.approval(); return ok })
+			w, h := ta.panelSize()
+			ta.leavePanel() // as syncPanel shows it
+			tt := mg.NewTester(ta.panelView, w, h)
+			tt.Key(0, k.key)
+			tt.Frame()
+			if len(ta.answered) != 0 || !hasText(tt, "Pay $12.80?") {
+				t.Fatalf("%s before a click answered the approval: %q", k.name, tt.Texts())
+			}
+			if err := tt.Click("Pay $12.80?"); err != nil {
+				t.Fatal(err)
+			}
+			tt.Key(0, k.key)
+			tt.Frame()
+			if !hasText(tt, k.want) {
+				t.Errorf("%s after a click: %q, want %q", k.name, tt.Texts(), k.want)
+			}
+		})
+	}
+}
+
+// TestApprovalPanelForgetsTheFocus checks that the click that allowed one
+// approval does not leave the focus on Allow for the next one, which Return
+// or Space typed for another app would press; Tab still reaches it.
+func TestApprovalPanelForgetsTheFocus(t *testing.T) {
+	for name, key := range map[string]mg.Key{"Return": mg.KeyEnter, "Space": mg.KeySpace} {
+		t.Run(name, func(t *testing.T) {
+			ta := newTestApp(t, fakeapi.ThreePhones)
+			ta.waitFor(t, "two approvals", func() bool { return len(ta.approvals()) == 2 })
+			w, h := ta.panelSize()
+			tt := mg.NewTester(ta.panelView, w, h)
+			if err := tt.Click("Allow"); err != nil {
+				t.Fatal(err)
+			}
+			ta.waitFor(t, "the answer", func() bool { return len(ta.approvals()) == 1 })
+			tt.Frame()
+
+			ta.answered = nil
+			ta.leavePanel()
+			tt.Frame()
+			tt.Key(0, key)
+			tt.Frame()
+			if len(ta.answered) != 0 || !hasText(tt, "Delete a group?") {
+				t.Fatalf("%s answered the next approval: %q", name, tt.Texts())
+			}
+			// Focused holds for all in the card while the card has the focus.
+			for i := 0; i < 20 && (!tt.Focused("Allow") || tt.Focused("Deny")); i++ {
+				tt.Key(0, mg.KeyTab)
+			}
+			tt.Key(0, key)
+			tt.Frame()
+			if !hasText(tt, "Allowed once") {
+				t.Errorf("Tab to Allow and %s: %q", name, tt.Texts())
+			}
+		})
+	}
+}
+
+// TestApprovalPanelKeysAreForOneApproval checks that the click on one
+// approval lets the keys answer that one alone: when another takes its place
+// in the open panel, Return, Space and Esc answer nothing until the person
+// comes to it. Moving to another with the arrows is coming to it.
+func TestApprovalPanelKeysAreForOneApproval(t *testing.T) {
+	open := func(t *testing.T) (*testApp, *mg.Tester) {
+		ta := newTestApp(t, fakeapi.ThreePhones)
+		ta.waitFor(t, "two approvals", func() bool { return len(ta.approvals()) == 2 })
+		w, h := ta.panelSize()
+		tt := mg.NewTester(ta.panelView, w, h)
+		tt.Frame()
+		return ta, tt
+	}
+	for name, key := range map[string]mg.Key{"Return": mg.KeyEnter, "Space": mg.KeySpace, "Esc": mg.KeyEscape} {
+		t.Run(name, func(t *testing.T) {
+			ta, tt := open(t)
+			if err := tt.Click("Allow"); err != nil {
+				t.Fatal(err)
+			}
+			ta.waitFor(t, "the answer", func() bool { return len(ta.approvals()) == 1 })
+			tt.Frame()
+			ta.answered = nil // the confirmation's time is over
+			tt.Key(0, key)
+			tt.Frame()
+			if len(ta.answered) != 0 || !hasText(tt, "Delete a group?") {
+				t.Fatalf("%s answered the next approval: %q", name, tt.Texts())
+			}
+			if key == mg.KeySpace {
+				return
+			}
+			if err := tt.Click("Delete a group?"); err != nil {
+				t.Fatal(err)
+			}
+			tt.Key(0, key)
+			tt.Frame()
+			if len(ta.answered) != 1 {
+				t.Errorf("%s after a click on it: %q", name, tt.Texts())
+			}
+		})
+	}
+	t.Run("the arrows", func(t *testing.T) {
+		ta, tt := open(t)
+		if err := tt.Click(locales.PanelNext()); err != nil {
+			t.Fatal(err)
+		}
+		tt.Frame()
+		if !ta.panelKeys || !hasText(tt, "Delete a group?") {
+			t.Errorf("keys %v after moving to the next approval: %q", ta.panelKeys, tt.Texts())
+		}
+	})
+}
+
+// TestApprovalPanelPressIsForOneApproval checks that what the person began on
+// one approval in the floating panel never answers the next, which takes its
+// place when the first is answered elsewhere or runs out: a press held on a
+// button of any card, and an open More options menu.
+func TestApprovalPanelPressIsForOneApproval(t *testing.T) {
+	t.Run("first connection", func(t *testing.T) {
+		ga := newGatewayApp(t, false)
+		for i, name := range []string{"Codex", "Stranger"} {
+			s := ga.w.Gateway.OpenSession(gateway.AgentInfo{Name: name, Client: name + " 1.0"})
+			ctx, cancel := context.WithCancel(context.Background())
+			t.Cleanup(func() { cancel(); s.Close() })
+			go s.Connect(ctx, gateway.ConnectRequest{Call: gateway.Call{Device: pixel}, Task: "Lunch"})
+			ga.waitFor(t, name, func() bool { return len(ga.approvals()) == i+1 })
+		}
+		w, h := ga.panelSize()
+		tt := mg.NewTester(ga.panelView, w, h)
+		tt.Frame()
+		first := ga.approvals()[0]
+		r, ok := tt.Find("Allow")
+		if !ok || first.Agent != "Codex" {
+			t.Fatalf("no card for Codex: %q", tt.Texts())
+		}
+		x, y := r.X+r.W/2, r.Y+r.H/2
+		tt.Move(x, y)
+		tt.Press(x, y)
+		if err := ga.w.Gateway.Decide(first.ID, gateway.Deny, ""); err != nil {
+			t.Fatal(err)
+		}
+		ga.waitFor(t, "the next card", func() bool { tt.Frame(); return hasText(tt, "Let Stranger use your phones?") })
+		tt.Release(x, y)
+		tt.Frame()
+		if len(ga.answered) != 0 {
+			t.Error("a press on Codex's Allow let Stranger in")
+		}
+		if err := tt.Click("Allow"); err != nil {
+			t.Fatal(err)
+		}
+		if len(ga.answered) != 1 {
+			t.Error("a click on Stranger's own Allow answered nothing")
+		}
+	})
+	t.Run("More options", func(t *testing.T) {
+		ta := newTestApp(t, fakeapi.ThreePhones)
+		ta.waitFor(t, "two approvals", func() bool { return len(ta.approvals()) == 2 })
+		w, h := ta.panelSize()
+		tt := mg.NewTester(ta.panelView, w, h)
+		tt.Frame()
+		if err := tt.Click(locales.NeedsMoreOptions()); err != nil {
+			t.Fatal(err)
+		}
+		tt.Advance(time.Second)
+		if !hasText(tt, locales.NeedsAllowTask()) {
+			t.Fatalf("no menu: %q", tt.Texts())
+		}
+		if err := ta.api.Decide(ta.approvals()[0].ID, gateway.Deny, ""); err != nil {
+			t.Fatal(err)
+		}
+		ta.waitFor(t, "the next card", func() bool { tt.Frame(); return hasText(tt, "Delete a group?") })
+		tt.Advance(time.Second)
+		if hasText(tt, locales.NeedsAllowTask()) {
+			t.Error("the menu opened on one approval stays open for the next")
+		}
+	})
 }
 
 func TestFlyout(t *testing.T) {
