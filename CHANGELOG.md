@@ -2,6 +2,14 @@
 
 What changed for people in each release of Pinky, newest first. A version is the release's date in Asia/Shanghai and that day's count: 2026.1107.2 is the second release of 7 November 2026. Notes wait under "Unreleased" until the next release takes them; see [docs/RELEASING.md](docs/RELEASING.md).
 
+## 2026.1226.6 (2026-12-26)
+
+- `pinkyctl version` and `pinkyctl needs` now refuse a word or a flag they don't take and exit with status 2, as Pinky's other commands do, and `-h` says what they do. Thanks to @6moran.
+
+## 2026.1226.5 (2026-12-26)
+
+- A chat's button that says "Send message" is no longer taken for a payment because a price stands somewhere in the chat, as was already so for "Send". It stays a payment when an amount is in the message box, on the button or right beside it.
+
 ## 2026.1226.4 (2026-12-26)
 
 - On an iPhone, when an app doesn't report which text box is active, as Xianyu's don't, agents that type now read what Pinky saw: whether the text shows on the screen now, or that the on-screen keyboard was showing and typing again may fail the same way. They are told to look first, and to tap the on-screen keys where that helps, instead of typing again and again. Typing into such boxes may still not work.
