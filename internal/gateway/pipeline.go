@@ -455,13 +455,28 @@ func (g *Gateway) gateOnce(l *lease, approvalID string, action, fresh bool, use 
 	if d.person {
 		first := !l.tookOverSeen
 		l.tookOverSeen = true
+		after := g.androidHandBack
+		auto := !l.handBackAt.IsZero()
 		g.mu.Unlock()
+		if auto {
+			status := StatusPaused
+			if first {
+				status = StatusTookOver
+			}
+			return g.withCurrentScreen(l, statusResult(status,
+				"The person is in control. Nothing was done. Call phone_handoff to wait. Pinky can hand control back after %s without input. Observe again before continuing.", approval.Human(after)))
+		}
 		if first {
 			return g.withCurrentScreen(l, statusResult(StatusTookOver,
 				"The person took over the phone. Nothing was done. Call phone_handoff to wait for control and their note."))
 		}
 		return g.withCurrentScreen(l, statusResult(StatusPaused,
 			"The person is in control and the agent is paused. Call phone_handoff to wait for control."))
+	}
+	if l.autoNotice {
+		// The target may belong to the screen before the takeover.
+		g.mu.Unlock()
+		return statusResult(StatusStale, "Nothing was done.")
 	}
 	if busy, ok := g.approvals.Busy(d.id); ok && busy.ID != approvalID {
 		g.mu.Unlock()
@@ -2778,7 +2793,7 @@ func (g *Gateway) observeOCR(ctx context.Context, d *device, mode readOCR) (*scr
 	ask := g.askLock(d)
 	s, err := dev.Observe(ctx, opt)
 	if err != nil && video != nil {
-		video.readFailed(readTok)
+		video.readFailed(readTok, err)
 	}
 	if e, ok := dev.(driver.Ender); ok && err != nil && onBG {
 		if why := e.Ended(); why != nil {
@@ -2814,7 +2829,7 @@ func (g *Gateway) observeOCR(ctx context.Context, d *device, mode readOCR) (*scr
 	}
 	if s == nil {
 		if video != nil {
-			video.readFailed(readTok)
+			video.readFailed(readTok, nil)
 		}
 		return nil, errors.New("the driver returned no screen")
 	}
@@ -2852,7 +2867,7 @@ func (g *Gateway) observeOCR(ctx context.Context, d *device, mode readOCR) (*scr
 	g.mu.Unlock()
 	switch {
 	case video != nil && moved:
-		video.readFailed(readTok)
+		video.readFailed(readTok, nil)
 	case video != nil:
 		video.read(readTok, start, recordableScreen(g.policy, s) && !person)
 	}
