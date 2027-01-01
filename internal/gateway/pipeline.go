@@ -592,6 +592,12 @@ type prep struct {
 	// focused checks, once the tap on the field to type into went out,
 	// that the text goes into a field (checkFocus).
 	focused func(context.Context) error
+	// judged is what the rules let typed text go into, for the driver to
+	// check right before it types (latefocus.go).
+	judged *driver.TypeJudged
+	// tapped is set once a typing tapped its field, and again once its text
+	// was judged a second time, in the app that tap opened (judgeAgain).
+	tapped, again bool
 	// secret is set when the action may enter a password, a one-time code
 	// or a passcode: typing into such a field, typing where Pinky cannot
 	// tell the field and the screen has one, or a tap on an app's hidden
@@ -1410,6 +1416,17 @@ func (g *Gateway) checkFocus(ctx context.Context, l *lease, a Action, p *prep, c
 		if err != nil {
 			return err
 		}
+		if cur != nil && !sameApp(now.App, cur.App) && now.App.ID != "" && cur.App.ID != "" {
+			// Another app, which its own rules and the scope must let the
+			// text into. It may still be opening.
+			if err = g.judgeAgain(ctx, l, a, p, now); err == nil || try == 2 {
+				return err
+			}
+			if !sleepCtx(ctx, g.opt.PollInterval, nil) {
+				return ctx.Err()
+			}
+			continue
+		}
 		q := &prep{input: p.input}
 		q.input.App, q.input.Screen, q.input.Target = now.App, now, nil
 		if f, ok := now.Focused(); ok {
@@ -1420,6 +1437,12 @@ func (g *Gateway) checkFocus(ctx context.Context, l *lease, a Action, p *prep, c
 		v := g.evaluate(q, now)
 		v.Asks = slices.DeleteFunc(slices.Clone(v.Asks), func(r string) bool { return slices.Contains(allowed, r) })
 		if v.Decision == policy.Allow || v.Decision == policy.Ask && (len(v.Asks) == 0 || g.granted(l, v, q)) {
+			// The text was judged by this read now.
+			if q.target != nil && policy.IsCredentialField(q.target) {
+				g.hideLate(l, a, p)
+			}
+			q.secret = p.secret
+			p.judged = g.typeJudged(q, now)
 			return nil
 		}
 		// A slow app may still be giving the field the focus.
@@ -2285,6 +2308,7 @@ func (g *Gateway) executeOn(ctx context.Context, l *lease, c Call, a Action, p *
 		p.follow = g.followDrag(d, dev, onBG, cur, p)
 	}
 	if a.Tool == "type" {
+		p.judged = g.typeJudged(p, cur)
 		p.focused = func(ctx context.Context) error { return g.checkFocus(ctx, l, a, p, cur) }
 	}
 	if dev == nil {
@@ -2300,6 +2324,9 @@ func (g *Gateway) executeOn(ctx context.Context, l *lease, c Call, a Action, p *
 	}
 	began := time.Now()
 	err := g.perform(actx, dev, a, p)
+	if err != nil && a.Tool == "type" {
+		err = g.retype(actx, l, dev, a, p, err)
+	}
 	if err != nil && onBG && a.Tool == "launch" && errors.Is(err, driver.ErrUnsupported) {
 		// The app will not run on a background display: the task moves
 		// to the phone's own screen, which may be off or locked.
@@ -2326,9 +2353,24 @@ func (g *Gateway) executeOn(ctx context.Context, l *lease, c Call, a Action, p *
 		g.mu.Unlock()
 	}
 	if err != nil {
+		if credentialRefused(err) {
+			g.hideLate(l, a, p)
+		}
 		var no *noFocusError
+		var again *judgedError
+		if errors.As(err, &again) {
+			res := g.attachScreen(l, again.res, again.screen)
+			g.recordStep(l, step, a, c, p, res, start, before, "", "")
+			return res
+		}
 		if errors.As(err, &no) {
 			res := g.attachScreen(l, no.result(a.Ref), no.screen)
+			g.recordStep(l, step, a, c, p, res, start, before, "", "")
+			return res
+		}
+		var taken *driver.FocusTakenError
+		if errors.As(err, &taken) {
+			res := g.withCurrentScreen(l, focusTaken(taken, a))
 			g.recordStep(l, step, a, c, p, res, start, before, "", "")
 			return res
 		}
@@ -2416,7 +2458,10 @@ func (g *Gateway) executeOn(ctx context.Context, l *lease, c Call, a Action, p *
 	}
 	g.mu.Lock()
 	l.after, l.afterAt = nil, time.Time{}
-	if settled {
+	if settled && inputNote == "" {
+		// With a note the driver was not sure of the screen: the on-screen
+		// keyboard may still come back and move what is on it. The next
+		// phone_batch step reads it again.
 		l.after, l.afterAt = next, time.Now()
 	}
 	g.mu.Unlock()
@@ -2597,6 +2642,7 @@ func (g *Gateway) perform(ctx context.Context, dev driver.Device, a Action, p *p
 			if err := dev.Tap(ctx, p.point, driver.TapOptions{}); err != nil {
 				return err
 			}
+			p.tapped = true
 			if !sleepCtx(ctx, g.opt.PollInterval, nil) {
 				return ctx.Err()
 			}
@@ -2606,7 +2652,7 @@ func (g *Gateway) perform(ctx context.Context, dev driver.Device, a Action, p *p
 				}
 			}
 		}
-		return dev.Type(ctx, a.Text, driver.TypeOptions{Append: a.Append, Submit: a.Submit})
+		return dev.Type(ctx, a.Text, driver.TypeOptions{Append: a.Append, Submit: a.Submit, Judged: p.judged})
 	case "swipe":
 		return dev.Swipe(ctx, p.from, p.to, p.dur)
 	case "pinch":
@@ -2850,6 +2896,7 @@ func (g *Gateway) observeOCR(ctx context.Context, d *device, mode readOCR) (*scr
 	// So are blocked apps' notifications and cards on other screens
 	// (hidden.go); their notification events are matched by name too.
 	names := g.hideBlocked(ctx, d, dev, s)
+	g.guardFull(s)
 	d.refs.Assign(s)
 	evs := g.policy.FilterEventsNamed(s.Events, names)
 	_, blocked := g.policy.Blocked(s.App)
@@ -3079,7 +3126,8 @@ func (g *Gateway) screenshot(ctx context.Context, d *device, s *screen.Screen, r
 }
 
 // agentView hides a blocked app's screen, unless the person allowed the
-// app for the lease's task.
+// app for the lease's task. What agents, history and the person's own views
+// get of a screen comes from it, so it holds no text past a label's cut.
 func (g *Gateway) agentView(l *lease, raw *screen.Screen) (*screen.Screen, string) {
 	if rule, blocked := g.policy.Blocked(raw.App); blocked && !g.allows(l, raw.App) {
 		return &screen.Screen{Width: raw.Width, Height: raw.Height, App: screen.App{Name: "blocked app"},
@@ -3093,6 +3141,9 @@ func (g *Gateway) agentView(l *lease, raw *screen.Screen) (*screen.Screen, strin
 		if e.Source == screen.SourceOCR && ocrInStatusBar(raw, e) {
 			continue
 		}
+		// Text past a label's cut is only for phone_observe with a ref,
+		// which takes it from raw (fulltext.go).
+		e.DropFull()
 		cp.Elements = append(cp.Elements, e)
 	}
 	cp.Events = nil
